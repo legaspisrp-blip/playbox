@@ -3,16 +3,15 @@
 const Net = {
   async kind() {
     if (Net._k) return Net._k;
-    if (CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY) return Net._k = 'supabase';
     if (window.claude?.use) { const r = await Promise.race([window.claude.use('room'), new Promise(f => setTimeout(f, 12000, null))]).catch(() => null); if (r) { Net.room = r; return Net._k = 'claude'; } return 'none'; }
-    return Net._k = 'tabs';
+    return Net._k = CONFIG.SUPABASE_URL && CONFIG.SUPABASE_KEY ? 'supabase' : 'tabs';
   },
   async open(code, hear, fail) {
     const kind = await Net.kind(), name = 'pb-' + code.toLowerCase(), me = Math.random().toString(36).slice(2), parts = {}; let raw, close, mid = 0;
     const got = m => { if (!m || typeof m !== 'object' || m.f === me || typeof m.d !== 'string' || !(m.n > 0 && m.n < 60)) return; const k = m.f + m.i, p = parts[k] = parts[k] || { a: [], c: 0, t: Date.now() }; if (p.a[m.p] == null) { p.a[m.p] = m.d; p.c++; } if (p.c === m.n) { delete parts[k]; let o; try { o = JSON.parse(p.a.join('')); } catch { return; } if (o && typeof o === 'object') hear(o); } for (const q in parts) if (Date.now() - parts[q].t > 8000) delete parts[q]; };
     if (kind === 'claude') { const r = await Net.room.join(name); r.on('m', m => got(m.data), e => fail(e.message)); raw = d => r.emit('m', d).catch(e => { if (e.code === 'not_permitted') fail('You can watch, but the owner has to give you Contributor access before you can play in a room.'); }); close = () => r.leave(); }
     else if (kind === 'supabase') {
-      if (!window.supabase) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load the room service')); document.head.append(s); });
+      if (!window.supabase) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/vendor/supabase-2.45.4.js'; s.onload = ok; s.onerror = () => no(new Error('Could not load the room service')); document.head.append(s); });
       const c = Net.sb = Net.sb || window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY), ch = c.channel(name, { config: { broadcast: { self: false } } }).on('broadcast', { event: 'm' }, m => got(m.payload));
       await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('The room service did not answer')), 12000); ch.subscribe(st => { if (st === 'SUBSCRIBED') { clearTimeout(t); ok(); } if (st === 'CHANNEL_ERROR') { clearTimeout(t); no(new Error('The room service refused the connection')); } }); });
       raw = d => ch.send({ type: 'broadcast', event: 'm', payload: d }); close = () => c.removeChannel(ch);
