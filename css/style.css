@@ -1,3 +1,5 @@
+@font-face{font-family:"Lilita One";src:url(../fonts/lilita-one.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Figtree;src:url(../fonts/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
 :root{color-scheme:light dark;--sun:light-dark(#ffc629,#2b1436);--ink:light-dark(#23152b,#fff4dc);--panel:light-dark(#fff,#38204a);--soft:light-dark(#f3ecf5,#4a2f5e);--line:light-dark(#d9cde0,#5d4172);--mute:light-dark(#6a5a73,#cdbbd8);--dark:#23152b;--edge:rgba(35,21,43,.24);--good:#35bf78;--near:#ffc629;--trace:light-dark(#d5c4e0,#7a5c91);--disp:"Lilita One","Arial Rounded MT Bold",sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -130,3 +132,4 @@ input{height:48px;border:0;border-radius:14px;padding:0 14px;background:var(--pa
 dialog{border:0;border-radius:24px;background:var(--panel);color:var(--ink);padding:26px 22px;width:min(440px,92vw);max-height:88vh;overflow:auto}dialog::backdrop{background:#23152bb3}dialog h2{font-size:36px;margin-bottom:10px}dialog p{margin-bottom:12px}dialog .big{font:400 24px/1.2 var(--disp)}dialog .tools{margin-top:18px}dialog[open]{animation:drop .3s cubic-bezier(.3,1.5,.5,1)}@keyframes drop{from{transform:translateY(-40px) scale(.9)}}
 @media(max-width:420px){.gt{min-height:204px;padding:12px}.gt.wide{min-height:216px}.key{height:48px;font-size:18px}.ball{width:76px;height:76px;font-size:25px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.foot{display:grid;gap:12px;justify-items:start}

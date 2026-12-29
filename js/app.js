@@ -3,7 +3,7 @@
 const app = $('#app'), ORDER = ['bingo', 'wordhunt', 'fourpics', 'sudoku', 'draw', 'crossword', 'guess', 'five', 'trivia', 'memory'];
 let stop = null, room = null;
 const go = r => { if (location.hash.slice(1) === r) route(); else location.hash = r; };
-const reset = (game, ...kids) => { stop?.(); stop = null; document.querySelectorAll('dialog').forEach(d => d.close()); app.className = game ? 'play ' + GAMES[game].fg : 'home'; app.style.setProperty('--c', game ? GAMES[game].c : ''); app.replaceChildren(...kids); scrollTo(0, 0); };
+const reset = (game, ...kids) => { stop?.(); stop = null; document.querySelectorAll('dialog').forEach(d => d.close()); app.className = game ? 'play ' + GAMES[game].fg : 'home'; app.style.setProperty('--c', game ? GAMES[game].c : ''); app.replaceChildren(...kids); scrollTo(0, 0); $('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(game ? app : document.body).backgroundColor); };
 const soundB = () => { const b = h('button.round', { 'aria-label': 'Sound', 'aria-pressed': String(sfx.on), onclick: () => { sfx.on = !sfx.on; store.set('sound', sfx.on); b.setAttribute('aria-pressed', sfx.on); b.replaceChildren(line(sfx.on ? 'on' : 'off')); sfx.tap(); if (!sfx.on) try { speechSynthesis.cancel(); } catch {} } }, line(sfx.on ? 'on' : 'off')); return b; };
 const topbar = (title, back, ...right) => h('header.top', {}, h('button.round', { 'aria-label': 'Back', onclick: back }, line('back')), h('h1', {}, title), h('div.right', {}, right, soundB()));
 const rules = id => btn('Rules', () => { const d = modal(h('h2', {}, GAMES[id].name), h('p', {}, GAMES[id].how), h('div.tools', {}, btn('Got it', () => d.close(), '.main'))); });
@@ -20,13 +20,24 @@ const ART = {
   trivia: () => h('div.a-triv', {}, h('i', {}, '?'), ico('light-bulb')), memory: () => h('div.a-memo', {}, h('i', {}, '?'), h('i.up', {}, ico('fox')), h('i.up', {}, ico('fox')), h('i', {}, '?'))
 };
 
+/* ---- install as an app (own site only) ---- */
+let ask = null; const canInstall = () => !window.claude && 'serviceWorker' in navigator && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
+addEventListener('appinstalled', () => { ask = null; toast('Playbox is installed'); });
+async function install() {
+  if (ask) { const a = ask; ask = null; a.prompt(); return; }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const d = modal(h('h2', {}, 'Install Playbox'), h('p', {}, ios ? 'Tap the Share button (the square with an arrow pointing up), then Add to Home Screen, then Add.' : 'Open your browser menu, then choose Install app or Add to Home screen.'), h('p', {}, 'Solo games then work without internet.'), h('div.tools', {}, btn('Got it', () => d.close(), '.main')));
+}
+if (!window.claude && 'serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+
 function home() {
   const code = h('input', { id: 'joincode', type: 'text', maxlength: 4, placeholder: 'Code', autocomplete: 'off', autocapitalize: 'characters', 'aria-label': 'Room code' }), st = streak(), saved = ORDER.filter(i => store.get('save:' + i));
   reset(null, h('header.shelf', {}, h('div.brand', {}, h('h1', {}, 'Playbox'), h('div.right', {}, st > 0 && h('span.streak', {}, ico('fire'), `${st} day${st > 1 ? 's' : ''}`), soundB())),
     h('div.hello', {}, h('p', {}, 'Ten games to play alone, or together with everyone on their own phone.'),
       h('div.joiner', {}, btn('Start a group room', () => go('group'), '.main'), h('form', { onsubmit: e => { e.preventDefault(); const c = code.value.toUpperCase().replace(/[^A-Z]/g, ''); c.length === 4 ? go('room-' + c) : (shake(code), toast('Room codes have four letters')); } }, code, h('button.btn', { type: 'submit' }, 'Join'))))),
     h('main.tiles', {}, ORDER.map(id => { const G = GAMES[id]; return h('button.gt.' + G.fg + (id === 'bingo' || id === 'crossword' ? '.wide' : ''), { style: `--c:${G.c}`, 'data-g': id, onclick: () => { sfx.flip(); go(id); } }, h('div.art', {}, ART[id]()), h('strong', {}, G.name), h('span', {}, saved.includes(id) ? 'Continue your game' : G.line), h('em', {}, G.groupOnly ? 'Group' : G.teams ? 'Teams or group' : 'Alone or group')); })),
-    h('footer.foot', {}, h('p', {}, 'Pictures: Fluent Emoji by Microsoft (MIT licence).')));
+    h('footer.foot', {}, canInstall() && btn('Install the app', install, '.main'), h('p', {}, 'Pictures: Fluent Emoji by Microsoft (MIT licence).')));
 }
 
 /* ---- alone, or several people sharing one phone ---- */
